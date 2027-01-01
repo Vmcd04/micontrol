@@ -58,7 +58,12 @@ export async function approveInboxItem(db, uid, itemId, editedParsed, commitTran
     reason: editedParsed.reason,
     type: editedParsed.suggestedType,
     accountId: editedParsed.suggestedAccountId,
-    categoryId: editedParsed.suggestedCategoryId || null,
+          accountId: editedParsed.suggestedAccountId,
+      toAccountId:
+        editedParsed.suggestedType === 'transfer'
+          ? (editedParsed.toAccountId || null)
+          : null,
+      categoryId: editedParsed.suggestedCategoryId || null,
     fingerprint: itemId
   });
 }
