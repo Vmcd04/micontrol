@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiControl v10</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tab-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .card-kpi small { color: var(--muted); display: block; }
+    .card-kpi strong { font-size: 1.25rem; margin-top: 4px; display: block; }
+
+    .inbox-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .inbox-card.needs-amount {
+      border-color: var(--warn);
+    }
+
+    .inbox-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .flags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .flag {
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #334155;
+    }
+    .flag-warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+      border: 1px solid var(--warn);
+    }
+
+    .inbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .inbox-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .inbox-grid .span-2 {
+      grid-column: 1 / -1;
+    }
+
+    input, select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .raw-box {
+      margin: 8px 0 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .raw-box pre {
+      white-space: pre-wrap;
+      background: var(--bg);
+      padding: 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    .inbox-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-approve {
+      background: var(--ok);
+      color: #052e16;
+      border: none;
+    }
+
+    .btn-dismiss {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fecaca;
+    }
+
+    .tx-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1 style="margin:0;font-size:1.25rem;">MiControl v10</h1>
+        <small id="auth-status" class="status-bar">Conectando...</small>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="overview">Resumen</button>
+        <button type="button" class="tab-btn" data-tab="review">
+          En Revisión (<span id="inbox-badge">0</span>)
+        </button>
+        <button type="button" id="seed-inbox-btn">Cargar pruebas v10</button>
+      </div>
+    </header>
+
+    <section id="overview-view" class="tab-panel">
+      <div class="summary-grid">
+        <div class="card-kpi">
+          <small>Gastos del mes (sin transferencias)</small>
+          <strong id="kpi-expenses">$0.00</strong>
+        </div>
+        <div class="card-kpi">
+          <small>Ingresos del mes</small>
+          <strong id="kpi-income">$0.00</strong>
+        </div>
+        <div class="card-kpi">
+          <small>Caja de Ahorros</small>
+          <strong id="bal-caja_ahorros">$0.00</strong>
+        </div>
+        <div class="card-kpi">
+          <small>Banco General</small>
+          <strong id="bal-banco_general">$0.00</strong>
+        </div>
+        <div class="card-kpi">
+          <small>TowerBank</small>
+          <strong id="bal-towerbank">$0.00</strong>
+        </div>
+      </div>
+
+      <h2 style="margin:0 0 10px;font-size:1rem;">Movimientos aprobados</h2>
+      <ul id="tx-list" class="tx-list"></ul>
+    </section>
+
+    <section id="review-view" class="tab-panel" hidden></section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+    import {
+      getFirestore, collection, addDoc, onSnapshot, query, orderBy
+    } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+    import { mountReviewTab } from './review-ui.js';
+    import { seedMockInbox } from './inbox.js';
+
+    // Reemplaza por la configuración real de tu proyecto Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyAYVwoBq0KopnylMgX471g5cKJ9kd2CQRs",
+  authDomain: "micontrol-gastos.firebaseapp.com",
+  projectId: "micontrol-gastos",
+  storageBucket: "micontrol-gastos.firebasestorage.app",
+  messagingSenderId: "154762495968",
+  appId: "1:154762495968:web:085bcf31d543ebc3be0d85"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Control de pestañas
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const overviewView = document.getElementById('overview-view');
+    const reviewView = document.getElementById('review-view');
+
+    function setTab(tabName) {
+      tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+      overviewView.hidden = tabName !== 'overview';
+      reviewView.hidden = tabName !== 'review';
+    }
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    function renderOverview(txs) {
+      const balances = { caja_ahorros: 0, banco_general: 0, towerbank: 0 };
+      let expenses = 0;
+      let income = 0;
+
+      for (const tx of txs) {
+        const amt = Number(tx.amount) || 0;
+        if (tx.type === 'expense') {
+          expenses += amt;
+          balances[tx.accountId] = (balances[tx.accountId] ?? 0) - amt;
+        } else if (tx.type === 'salary') {
+          income += amt;
+          balances[tx.accountId] = (balances[tx.accountId] ?? 0) + amt;
+        } else if (tx.type === 'transfer') {
+          balances[tx.accountId] = (balances[tx.accountId] ?? 0) - amt;
+          if (tx.toAccountId) {
+            balances[tx.toAccountId] = (balances[tx.toAccountId] ?? 0) + amt;
+          }
+        }
+      }
+
+      document.getElementById('kpi-expenses').textContent = `$${expenses.toFixed(2)}`;
+      document.getElementById('kpi-income').textContent = `$${income.toFixed(2)}`;
+      for (const [acc, val] of Object.entries(balances)) {
+        const el = document.getElementById(`bal-${acc}`);
+        if (el) el.textContent = `$${val.toFixed(2)}`;
+      }
+
+      const list = document.getElementById('tx-list');
+      list.innerHTML = txs.length
+        ? txs.map(t => `
+            <li class="tx-item">
+              <div>
+                <strong>${t.reason || 'Movimiento'}</strong>
+                <div class="status-bar">${t.date || ''} · ${t.accountId || ''} · ${t.type}</div>
+              </div>
+              <strong>$${Number(t.amount || 0).toFixed(2)}</strong>
+            </li>
+          `).join('')
+        : '<li class="tx-item"><span class="status-bar">Aún no hay movimientos aprobados.</span></li>';
+    }
+
+    let currentUid = null;
+    let unmountInbox = () => {};
+    let unsubTx = () => {};
+
+    async function commitTransactionV10(txData) {
+      if (!currentUid) throw new Error('Usuario no autenticado.');
+      await addDoc(collection(db, 'users', currentUid, 'transactions'), {
+        ...txData,
+        createdAt: new Date().toISOString()
+      });
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      unmountInbox();
+      unsubTx();
+
+      if (!user) {
+        try {
+          await signInAnonymously(auth);
+        } catch (err) {
+          document.getElementById('auth-status').textContent = 'Configura firebaseConfig para conectar Firestore.';
+        }
+        return;
+      }
+
+      currentUid = user.uid;
+      document.getElementById('auth-status').textContent = `UID: ${user.uid.slice(0, 8)}…`;
+
+      const txQuery = query(
+        collection(db, 'users', user.uid, 'transactions'),
+        orderBy('createdAt', 'desc')
+      );
+      unsubTx = onSnapshot(txQuery, snap => {
+        const txs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderOverview(txs);
+      });
+
+      unmountInbox = mountReviewTab({
+        db,
+        uid: user.uid,
+        containerId: 'review-view',
+        badgeId: 'inbox-badge',
+        commitTransactionFn: commitTransactionV10
+      });
+    });
+
+    document.getElementById('seed-inbox-btn')?.addEventListener('click', async () => {
+      if (!currentUid) return alert('Espera a que cargue la sesión de Firebase.');
+      const res = await seedMockInbox(db, currentUid);
+      const nuevos = res.filter(r => !r.duplicate).length;
+      alert(`Pruebas cargadas: ${nuevos} nuevas, ${res.length - nuevos} duplicadas ignoradas.`);
+      setTab('review');
+    });
+  </script>
+</body>
+</html>
