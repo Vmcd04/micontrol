@@ -57,6 +57,13 @@ export function mountReviewTab({ db, uid, containerId = 'review-view', badgeId =
                 ${ACCOUNTS.map(a => `<option value="${a.id}" ${p.suggestedAccountId === a.id ? 'selected' : ''}>${a.label}</option>`).join('')}
               </select>
             </label>
+                            <label class="to-account-wrap" style="display:${p.suggestedType === 'transfer' ? 'block' : 'none'}">
+                  Cuenta destino
+                  <select class="f-to-account">
+                    ${ACCOUNTS.map(a => `<option value="${a.id}" ${p.toAccountId === a.id ? 'selected' : ''}>${a.label}</option>`).join('')}
+                  </select>
+                </label>
+                
             <label class="span-2">Motivo / Comercio
               <input type="text" class="f-reason" value="${(p.reason || '').replace(/"/g, '&quot;')}">
             </label>
@@ -87,6 +94,16 @@ export function mountReviewTab({ db, uid, containerId = 'review-view', badgeId =
         approveBtn.disabled = !ok;
         card.classList.toggle('needs-amount', !ok);
       });
+            const typeSelect = card.querySelector('.f-type');
+      const toAccountWrap = card.querySelector('.to-account-wrap');
+      const syncTransferUI = () => {
+        if (toAccountWrap) {
+          toAccountWrap.style.display = typeSelect.value === 'transfer' ? 'block' : 'none';
+        }
+      };
+      typeSelect.addEventListener('change', syncTransferUI);
+      syncTransferUI();
+
 
       approveBtn.addEventListener('click', async () => {
         approveBtn.disabled = true;
@@ -96,7 +113,12 @@ export function mountReviewTab({ db, uid, containerId = 'review-view', badgeId =
             amount: Number(amtInput.value),
             reason: card.querySelector('.f-reason').value.trim(),
             suggestedType: card.querySelector('.f-type').value,
-            suggestedAccountId: card.querySelector('.f-account').value
+            suggestedAccountId: card.querySelector('.f-account').value, 
+                      toAccountId:
+            card.querySelector('.f-type').value === 'transfer'
+              ? (card.querySelector('.f-to-account')?.value || null)
+              : null,
+ 
           }, commitTransactionFn);
         } catch (err) {
           alert(err.message);
