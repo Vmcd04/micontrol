@@ -107,6 +107,21 @@ export function mountReviewTab({ db, uid, containerId = 'review-view', badgeId =
 
       approveBtn.addEventListener('click', async () => {
         approveBtn.disabled = true;
+            approveBtn.addEventListener('click', async () => {
+      approveBtn.disabled = true;
+
+      const typeVal = card.querySelector('.f-type').value;
+      const accountIdVal = card.querySelector('.f-account').value;
+      const toAccountIdVal = card.querySelector('.f-to-account')?.value || null;
+
+      if (typeVal === 'transfer' && (!toAccountIdVal || accountIdVal === toAccountIdVal)) {
+        alert('En una transferencia, la cuenta destino debe ser distinta a la cuenta origen.');
+        approveBtn.disabled = false;
+        return;
+      }
+      try {
+        await approveInboxItem(db, uid, id, {
+
         try {
           await approveInboxItem(db, uid, id, {
             date: card.querySelector('.f-date').value,
