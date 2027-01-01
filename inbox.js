@@ -7,8 +7,7 @@ import { parseBankAlert } from './parser.js';
 export function subscribeInbox(db, uid, onItems) {
   const q = query(
     collection(db, 'users', uid, 'inbox'),
-    where('status', '==', 'pending'),
-    orderBy('createdAt', 'desc')
+    where('status', '==', 'pending')
   );
   return onSnapshot(q, snap => {
     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
