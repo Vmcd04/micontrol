@@ -1,6 +1,6 @@
 import {
   collection, doc, setDoc, getDoc, updateDoc, runTransaction,
-  onSnapshot, query, where, orderBy
+  onSnapshot, query, where
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { parseBankAlert } from './parser.js';
 
@@ -9,7 +9,7 @@ export function subscribeInbox(db, uid, onItems) {
     collection(db, 'users', uid, 'inbox'),
     where('status', '==', 'pending')
   );
-  return onSnapshot(q, snap => {
+  return onSnapshot(q, (snap) => {
     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     onItems(items);
   });
@@ -37,6 +37,14 @@ export async function approveInboxItem(db, uid, itemId, editedParsed, commitTran
     throw new Error('Monto pendiente: ingresa un monto mayor a 0 antes de aprobar.');
   }
 
+  const type = editedParsed.suggestedType;
+  const accountId = editedParsed.suggestedAccountId;
+  const toAccountId = type === 'transfer' ? (editedParsed.toAccountId || null) : null;
+
+  if (type === 'transfer' && (!toAccountId || toAccountId === accountId)) {
+    throw new Error('Transferencia inválida: elige una cuenta destino distinta a la de origen.');
+  }
+
   const inboxRef = doc(db, 'users', uid, 'inbox', itemId);
 
   await runTransaction(db, async (tx) => {
@@ -48,7 +56,7 @@ export async function approveInboxItem(db, uid, itemId, editedParsed, commitTran
     tx.update(inboxRef, {
       status: 'approved',
       approvedAt: new Date().toISOString(),
-      parsed: { ...data.parsed, ...editedParsed, amount }
+      parsed: { ...data.parsed, ...editedParsed, amount, toAccountId }
     });
   });
 
@@ -56,14 +64,10 @@ export async function approveInboxItem(db, uid, itemId, editedParsed, commitTran
     date: editedParsed.date,
     amount,
     reason: editedParsed.reason,
-    type: editedParsed.suggestedType,
-    accountId: editedParsed.suggestedAccountId,
-          accountId: editedParsed.suggestedAccountId,
-      toAccountId:
-        editedParsed.suggestedType === 'transfer'
-          ? (editedParsed.toAccountId || null)
-          : null,
-      categoryId: editedParsed.suggestedCategoryId || null,
+    type,
+    accountId,
+    toAccountId,
+    categoryId: editedParsed.suggestedCategoryId || null,
     fingerprint: itemId
   });
 }
@@ -73,12 +77,12 @@ export async function seedMockInbox(db, uid) {
     {
       from: 'alertas.cajaenlinea@cajadeahorros.com.pa',
       subject: 'Alerta de Transacción',
-      body: 'CAJA DE AHORROS LE INFORMA QUE EN SU CUENTA (XXXX) SE REGISTRO UNA RETENCION POR COMPRA EN /CRUNCHYROLL COM POR B/. 1.00 ,EN FECHA 30/12/2026'
+      body: 'CAJA DE AHORROS LE INFORMA QUE EN SU CUENTA (XXXX) SE REGISTRO UNA RETENCION POR COMPRA EN /CRUNCHYROLL COM'
     },
     {
-      from: 'noreplay@cajadeahorros.com.pa',
+      from: 'noreply@cajadeahorros.com.pa',
       subject: 'Transferencia a Otros Bancos Locales',
-      body: 'Pago a Otros Bancos Locales\nTransferencia a Proveedor Demo\n11-12-2026 13:44:47\nACH-TEST01'
+      body: 'Pago a Otros Bancos Locales\nTransferencia a Proveedor Demo\n11-12-2026 13:44:47\nNACH-TEST01'
     },
     {
       from: 'mensajesyalertas@bgeneral.com',
@@ -88,13 +92,13 @@ export async function seedMockInbox(db, uid) {
     },
     {
       from: 'notificaciones@yappy.com.pa',
-      subject: '¡Te enviaste un Yappy! 💸',
+      subject: '¡Te enviaste un Yappy!',
       body: 'Te enviaste por Yappy $ 50.00\nDesde Caja de Ahorros\nHacia Banco General\n31 dic 2026 09:03 a. m.'
     },
     {
       from: 'smtpbackoffice@towerbank.com',
       subject: 'Aviso de transferencia a otros bancos locales emitida',
-      body: 'Titular: Juan\nTitular: Juan\nMonto: 100.00\nFecha de finalización: 26-Dic.-26 13:24\nMensaje: Transaccion Liquidada'
+      body: 'Titular: Juan\nTitular: Juan\nMonto: 100.00\nFecha de finalización: 26-Dic.-26 13:24\nMensaje: Transaccion'
     }
   ];
 
