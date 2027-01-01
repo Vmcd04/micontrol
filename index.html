@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MiControl v10</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1f2430;
+      --text: #eef2f7;
+      --muted: #9aa4b2;
+      --accent: #3b82f6;
+      --warn: #f59e0b;
+      --border: #2b3240;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    .status-bar { color: var(--muted); font-size: 0.88rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button, select, input {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .kpi .label { color: var(--muted); font-size: 0.82rem; }
+    .kpi .val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .tx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .inbox-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .inbox-card.needs-amount { border-color: var(--warn); }
+    .inbox-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .flags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .flag-warn {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.76rem;
+    }
+    .inbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .inbox-grid label { display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+    .span-2 { grid-column: 1 / -1; }
+    .raw-box summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+    .raw-box pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: var(--bg);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .inbox-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .empty-inbox { color: var(--muted); margin: 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h1>MiControl v10</h1>
+      <div id="auth-status" class="status-bar">Conectando con Firebase...</div>
+      <div class="row">
+        <button id="tab-overview-btn" type="button" class="primary">Resumen</button>
+        <button id="tab-review-btn" type="button">En Revisión (<span id="inbox-badge">0</span>)</button>
+        <button id="seed-inbox-btn" type="button">Cargar pruebas v10</button>
+      </div>
+    </section>
+
+    <section id="overview-view" class="card">
+      <div class="grid-3" style="margin-bottom: 12px;">
+        <div class="kpi">
+          <div class="label">Gastos del mes (sin transferencias)</div>
+          <div id="kpi-expenses" class="val">$0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Ingresos del mes</div>
+          <div id="kpi-income" class="val">$0.00</div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 14px;">
+        <div class="kpi">
+          <div class="label">Caja de Ahorros</div>
+          <div id="bal-caja_ahorros" class="val">$0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Banco General</div>
+          <div id="bal-banco_general" class="val">$0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">TowerBank</div>
+          <div id="bal-towerbank" class="val">$0.00</div>
+        </div>
+      </div>
+
+      <h2 style="margin: 0 0 10px; font-size: 1rem;">Movimientos aprobados</h2>
+      <ul id="tx-list" class="tx-list">
+        <li class="tx-item"><span class="status-bar">Aún no hay movimientos aprobados.</span></li>
+      </ul>
+    </section>
+
+    <section id="review-view" class="card hidden"></section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      query,
+      orderBy,
+      onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+    import { seedMockInbox } from './inbox.js';
+    import { mountReviewTab } from './review-ui.js';
+
+    const authStatusEl = document.getElementById('auth-status');
+
+    window.addEventListener('error', (e) => {
+      authStatusEl.textContent = `Error JS: ${e.message}`;
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      authStatusEl.textContent = `Promesa rota: ${e.reason?.message || e.reason}`;
+    });
+
+    const FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyAYVwoBq0KopnylMgX471g5cKJ9kd2CQRs',
+      authDomain: 'micontrol-gastos.firebaseapp.com',
+      projectId: 'micontrol-gastos',
+      storageBucket: 'micontrol-gastos.firebasestorage.app',
+      messagingSenderId: '154762495968',
+      appId: '1:154762495968:web:085bcf31d543ebc3be0d85'
+    };
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUid = null;
+    let unsubscribeTxs = null;
+    let unsubscribeInbox = null;
+
+    const overviewView = document.getElementById('overview-view');
+    const reviewView = document.getElementById('review-view');
+    const tabOverviewBtn = document.getElementById('tab-overview-btn');
+    const tabReviewBtn = document.getElementById('tab-review-btn');
+    const seedBtn = document.getElementById('seed-inbox-btn');
+
+    function setTab(tab) {
+      const isReview = tab === 'review';
+      overviewView.classList.toggle('hidden', isReview);
+      reviewView.classList.toggle('hidden', !isReview);
+      tabOverviewBtn.classList.toggle('primary', !isReview);
+      tabReviewBtn.classList.toggle('primary', isReview);
+    }
+
+    tabOverviewBtn.addEventListener('click', () => setTab('overview'));
+    tabReviewBtn.addEventListener('click', () => setTab('review'));
+
+    function renderOverview(txs) {
+      const balances = {
+        caja_ahorros: 0,
+        banco_general: 0,
+        towerbank: 0
+      };
+      let expenses = 0;
+      let income = 0;
+
+      for (const tx of txs) {
+        const amt = Number(tx.amount) || 0;
+        const fromAcc = tx.accountId;
+        const toAcc = tx.toAccountId;
+
+        if (fromAcc && !(fromAcc in balances)) balances[fromAcc] = 0;
+        if (toAcc && !(toAcc in balances)) balances[toAcc] = 0;
+
+        if (tx.type === 'expense') {
+          expenses += amt;
+          if (fromAcc) balances[fromAcc] -= amt;
+        } else if (tx.type === 'salary') {
+          income += amt;
+          if (fromAcc) balances[fromAcc] += amt;
+        } else if (tx.type === 'transfer') {
+          if (fromAcc) balances[fromAcc] -= amt;
+          if (toAcc) balances[toAcc] += amt;
+        }
+      }
+
+      const expEl = document.getElementById('kpi-expenses');
+      const incEl = document.getElementById('kpi-income');
+      if (expEl) expEl.textContent = `$${expenses.toFixed(2)}`;
+      if (incEl) incEl.textContent = `$${income.toFixed(2)}`;
+
+      for (const [acc, val] of Object.entries(balances)) {
+        const el = document.getElementById(`bal-${acc}`);
+        if (el) el.textContent = `$${val.toFixed(2)}`;
+      }
+
+      const list = document.getElementById('tx-list');
+      if (!list) return;
+
+      list.innerHTML = txs.length
+        ? txs.map(t => {
+            const route = t.type === 'transfer' && t.toAccountId
+              ? `${t.accountId || ''} → ${t.toAccountId}`
+              : (t.accountId || '');
+            return `
+              <li class="tx-item">
+                <div>
+                  <strong>${t.reason || 'Movimiento'}</strong>
+                  <div class="status-bar">${t.date || ''} · ${route} · ${t.type}</div>
+                </div>
+                <strong>$${Number(t.amount || 0).toFixed(2)}</strong>
+              </li>
+            `;
+          }).join('')
+        : '<li class="tx-item"><span class="status-bar">Aún no hay movimientos aprobados.</span></li>';
+    }
+
+    async function commitTransactionV10(tx) {
+      if (!currentUid) throw new Error('Espera a que cargue la sesión de Firebase.');
+      const payload = {
+        date: tx.date,
+        amount: Number(tx.amount),
+        reason: tx.reason || 'Movimiento',
+        type: tx.type,
+        accountId: tx.accountId,
+        toAccountId: tx.type === 'transfer' ? (tx.toAccountId || null) : null,
+        categoryId: tx.categoryId || null,
+        fingerprint: tx.fingerprint || null,
+        createdAt: new Date().toISOString()
+      };
+      await addDoc(collection(db, 'users', currentUid, 'transactions'), payload);
+    }
+
+    seedBtn.addEventListener('click', async () => {
+      if (!currentUid) return alert('Espera a que cargue la sesión de Firebase.');
+      try {
+        const res = await seedMockInbox(db, currentUid);
+        const nuevos = res.filter(r => !r.duplicate).length;
+        alert(`Pruebas cargadas: ${nuevos} nuevas, ${res.length - nuevos} duplicadas ignoradas.`);
+        setTab('review');
+      } catch (err) {
+        console.error(err);
+        alert(`Error al cargar pruebas: ${err.code || err.message}`);
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubscribeTxs) { unsubscribeTxs(); unsubscribeTxs = null; }
+      if (unsubscribeInbox) { unsubscribeInbox(); unsubscribeInbox = null; }
+
+      if (!user) {
+        currentUid = null;
+        authStatusEl.textContent = 'Sin sesión activa en Firebase.';
+        return;
+      }
+
+      currentUid = user.uid;
+      authStatusEl.textContent = `2/3 Auth OK (${user.uid}). Escuchando Firestore...`;
+
+      const txQuery = query(
+        collection(db, 'users', user.uid, 'transactions'),
+        orderBy('createdAt', 'desc')
+      );
+      unsubscribeTxs = onSnapshot(
+        txQuery,
+        (snap) => {
+          const txs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderOverview(txs);
+          authStatusEl.textContent = `UID: ${user.uid}`;
+        },
+        (err) => {
+          console.error('Firestore tx error:', err);
+          authStatusEl.textContent = `Error Firestore: ${err.code || err.message}`;
+        }
+      );
+
+      unsubscribeInbox = mountReviewTab({
+        db,
+        uid: user.uid,
+        containerId: 'review-view',
+        badgeId: 'inbox-badge',
+        commitTransactionFn: commitTransactionV10
+      });
+    });
+
+    authStatusEl.textContent = '1/3 Módulos OK, iniciando Auth...';
+
+    const authTimer = setTimeout(() => {
+      if (authStatusEl.textContent.startsWith('1/3')) {
+        authStatusEl.textContent = 'Bloqueado en signInAnonymously (sin respuesta en 6s).';
+      }
+    }, 6000);
+
+    signInAnonymously(auth)
+      .then(() => {
+        clearTimeout(authTimer);
+      })
+      .catch((err) => {
+        clearTimeout(authTimer);
+        console.error(err);
+        authStatusEl.textContent = `Error de sesión: ${err.code || err.message}`;
+      });
+  </script>
+</body>
+</html>
