@@ -1,4 +1,5 @@
-const CACHE_NAME = 'micontrol-v9';
+// sw.js (v10)
+const CACHE_NAME = 'micontrol-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -24,9 +25,19 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.url.includes('firebase') || event.request.url.includes('googleapis')) {
+  const url = new URL(event.request.url);
+  if (url.hostname.includes('firebase') || url.hostname.includes('googleapis')) {
     return;
   }
+
+  // Evita que HTML o manifest queden atrapados en versión v9
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('/manifest.json')) {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
