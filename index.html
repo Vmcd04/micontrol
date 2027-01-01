@@ -327,11 +327,27 @@
         commitTransactionFn: commitTransactionV10
       });
     });
-
-    signInAnonymously(auth).catch((err) => {
-      console.error(err);
-      authStatusEl.textContent = `Error de sesión: ${err.code || err.message}`;
+    window.addEventListener('unhandledrejection', (e) => {
+      authStatusEl.textContent = `Promesa rota: ${e.reason?.message || e.reason}`;
     });
+
+    authStatusEl.textContent = '1/3 Módulos OK, iniciando Auth...';
+
+    const authTimer = setTimeout(() => {
+      if (authStatusEl.textContent.startsWith('1/3')) {
+        authStatusEl.textContent = 'Bloqueado en signInAnonymously (sin respuesta en 6s).';
+      }
+    }, 6000);
+
+    signInAnonymously(auth)
+      .then((cred) => {
+        clearTimeout(authTimer);
+        authStatusEl.textContent = `2/3 Auth OK (${cred.user.uid}). Escuchando Firestore...`;
+      })
+      .catch((err) => {
+        clearTimeout(authTimer);
+        console.error(err);
+        authStatusEl.textContent = `Error de sesión: ${err.code || err.message}`;
   </script>
 </body>
 </html>
